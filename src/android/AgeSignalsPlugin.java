@@ -14,8 +14,11 @@ import com.google.android.play.agesignals.AgeSignalsManager;
 import com.google.android.play.agesignals.AgeSignalsManagerFactory;
 import com.google.android.play.agesignals.AgeSignalsRequest;
 import com.google.android.play.agesignals.AgeSignalsResult;
+import com.google.android.play.agesignals.ApplicableAgeFeaturesRequest;
+import com.google.android.play.agesignals.ApplicableAgeFeaturesResult;
 import com.google.android.play.agesignals.model.AgeRangeSource;
 import com.google.android.play.agesignals.model.AgeSignalsStatus;
+import com.google.android.play.agesignals.model.ApplicableAgeFeature;
 import com.google.android.play.agesignals.model.SignificantChangeStatus;
 
 import com.google.android.gms.tasks.Task;
@@ -28,16 +31,22 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.util.Date;
+import java.util.Set;
 
 public class AgeSignalsPlugin extends CordovaPlugin {
 
     private static final String TAG = "AgeSignalsPlugin";
     private static final String ACTION_CHECK_AGE_SIGNALS = "checkAgeSignals";
+    private static final String ACTION_GET_APPLICABLE_AGE_FEATURES = "getApplicableAgeFeatures";
 
     @Override
     public boolean execute(String action, JSONArray args, final CallbackContext callbackContext) {
         if (ACTION_CHECK_AGE_SIGNALS.equals(action)) {
             cordova.getThreadPool().execute(() -> checkAgeSignals(callbackContext));
+            return true;
+        }
+        if (ACTION_GET_APPLICABLE_AGE_FEATURES.equals(action)) {
+            cordova.getThreadPool().execute(() -> getApplicableAgeFeatures(callbackContext));
             return true;
         }
 
@@ -99,6 +108,53 @@ public class AgeSignalsPlugin extends CordovaPlugin {
         });
 
         accessTask.addOnFailureListener(activity, e -> handleFailure(callbackContext, e));
+    }
+
+    private void getApplicableAgeFeatures(final CallbackContext callbackContext) {
+        final Context context = cordova.getContext();
+        if (context == null) {
+            sendError(callbackContext, "NO_CONTEXT", "Cordova context is null");
+            return;
+        }
+
+        final AgeSignalsManager manager;
+        try {
+            manager = AgeSignalsManagerFactory.create(context);
+        } catch (Throwable t) {
+            sendError(callbackContext, "MANAGER_CREATION_FAILED",
+                    "Failed to create AgeSignalsManager: " + t.getMessage());
+            return;
+        }
+
+        ApplicableAgeFeaturesRequest request = ApplicableAgeFeaturesRequest.builder().build();
+        Task<ApplicableAgeFeaturesResult> task = manager.getApplicableAgeFeatures(request);
+
+        task.addOnSuccessListener(result -> {
+            if (result == null) {
+                sendError(callbackContext, "NULL_RESULT", "ApplicableAgeFeaturesResult was null");
+                return;
+            }
+            try {
+                sendSuccess(callbackContext, buildFeaturesResponse(result.features()));
+            } catch (JSONException e) {
+                sendError(callbackContext, "JSON_BUILD_ERROR", "Failed to build JSON response: " + e.getMessage());
+            }
+        });
+        task.addOnFailureListener(e -> handleFailure(callbackContext, e));
+    }
+
+    private JSONObject buildFeaturesResponse(Set<Integer> features) throws JSONException {
+        JSONArray names = new JSONArray();
+        if (features != null) {
+            for (Integer feature : features) {
+                if (feature != null && feature == ApplicableAgeFeature.MANDATORY_SHARING) {
+                    names.put("MANDATORY_SHARING");
+                }
+            }
+        }
+        JSONObject response = new JSONObject();
+        response.put("features", names);
+        return response;
     }
 
     private void fetchAgeSignals(final Activity activity, final AgeSignalsManager manager,

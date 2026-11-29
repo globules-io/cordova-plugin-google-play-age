@@ -1,6 +1,6 @@
 {
      "name": "@globules-io/cordova-plugin-google-play-age",
-     "version": "0.3.0",
+     "version": "0.4.0",
      "description": "Cordova plugin for Google Age Signals",
      "author": {
           "name": "Globules.io"

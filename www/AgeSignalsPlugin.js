@@ -23,6 +23,16 @@ var exec = require('cordova/exec');
 var AgeSignals = {
     checkAgeSignals: function(successCallback, errorCallback) {
         exec(successCallback, errorCallback, 'AgeSignalsPlugin', 'checkAgeSignals', []);
+    },
+
+    /**
+     * Features that apply to this user before an age-signals request.
+     * An empty list means mandatory sharing does not apply.
+     *
+     * Result: { features: ["MANDATORY_SHARING"] | [] }
+     */
+    getApplicableAgeFeatures: function(successCallback, errorCallback) {
+        exec(successCallback, errorCallback, 'AgeSignalsPlugin', 'getApplicableAgeFeatures', []);
     }
 };
 

@@ -4,7 +4,7 @@ Cordova plugin for the Google Play Age Signals API on Android.
 
 https://developer.android.com/google/play/age-signals/request-age-signals
 
-Uses `com.google.android.play:age-signals:0.0.4`. `checkAgeSignals()` requests access first, which can show Play's in-app age-sharing prompt, then reads the signals when the user has shared them.
+Uses `com.google.android.play:age-signals:0.0.6`. `checkAgeSignals()` requests access first, which can show Play's in-app age-sharing prompt, then reads the signals when the user has shared them.
 
 ### Add the plugin
 
@@ -17,6 +17,15 @@ Uses `com.google.android.play:age-signals:0.0.4`. `checkAgeSignals()` requests a
 ### Usage
 
 ```javascript
+AgeSignalsPlugin.getApplicableAgeFeatures(
+    function(result) {
+        // result.features is ["MANDATORY_SHARING"] or [].
+    },
+    function(error) {
+        console.error(error.code, error.message);
+    }
+);
+
 AgeSignalsPlugin.checkAgeSignals(
     function(result) {
         if (result.ageSignalsStatus === 'VERIFICATION_REQUIRED') {
@@ -132,8 +141,22 @@ Play failures use a numeric `code`. Plugin failures use a string `code` such as 
 | -8 | `CLIENT_TRANSIENT_ERROR` | Transient client error. Retry with a limit. |
 | -9 | `APP_NOT_OWNED` | The app was not installed by Google Play. |
 | -10 | `SDK_VERSION_OUTDATED` | This Play Age Signals SDK is no longer accepted. |
+| -11 | `DEVICE_NOT_SUPPORTED` | This device type cannot use Play Age Signals. |
 | -100 | `INTERNAL_ERROR` | Unknown Play error. Retry with a limit. |
+
+## Applicable features
+
+`getApplicableAgeFeatures()` asks which age rules apply to this user. It does not show a prompt and it does not return a band.
+
+| `features` | Meaning |
+| --- | --- |
+| `["MANDATORY_SHARING"]` | This user is in a region where age sharing is mandatory. |
+| `[]` | Mandatory sharing does not apply. |
+
+Call it before `checkAgeSignals()` when the app needs to know that. `checkAgeSignals()` does not require it.
 
 ## Library
 
 `0.0.4` removes `userStatus` and `mostRecentApprovalDate`. Sharing status is `ageSignalsStatus`. The band source is `ageRangeSource`. Significant-change approval is `significantChangeStatus` and `significantChangeApprovalDate`.
+
+`0.0.6` adds `getApplicableAgeFeatures()` and error `-11` `DEVICE_NOT_SUPPORTED`. The age-signal fields are unchanged.
